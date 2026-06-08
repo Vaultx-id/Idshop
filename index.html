@@ -1,0 +1,139 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VaultX — Identity Packages</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #f5f5f5;
+            --surface: #ffffff;
+            --card: #ffffff;
+            --border: #e0e0e0;
+            --orange: #ff6b35;
+            --text: #1a1a1a;
+            --muted: #666;
+            --radius: 12px;
+            --shadow: 0 2px 12px rgba(0,0,0,0.06);
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; }
+        .navbar { background: var(--surface); border-bottom:1px solid var(--border); padding:0 2rem; height:64px; display:flex; align-items:center; justify-content:space-between; }
+        .logo { font-weight:700; font-size:1.6rem; color: var(--orange); }
+        .filters { display:flex; gap:0.5rem; padding:1.2rem 2rem; flex-wrap:wrap; }
+        .filter-btn { background: var(--surface); border:1px solid var(--border); padding:6px 16px; border-radius:20px; cursor:pointer; font-size:0.85rem; }
+        .filter-btn.active { background: var(--orange); color:#fff; border-color:var(--orange); }
+        .grid { max-width:1200px; margin:0 auto; display:grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap:1.5rem; padding:0 2rem 2rem; }
+        .card { background: var(--card); border:1px solid var(--border); border-radius: var(--radius); padding:1.5rem; box-shadow: var(--shadow); transition:0.2s; cursor:pointer; }
+        .card:hover { border-color: var(--orange); }
+        .card.featured { border-left:4px solid var(--orange); }
+        .tier { font-size:0.7rem; text-transform:uppercase; color: var(--orange); letter-spacing:1px; }
+        .name { font-weight:600; margin:0.2rem 0; }
+        .price { font-size:1.6rem; font-weight:700; color: var(--orange); }
+        /* Slide panel */
+        .slide-panel { position:fixed; top:0; right:0; width:420px; max-width:90vw; height:100vh; background: var(--surface); border-left:1px solid var(--border); box-shadow:-8px 0 24px rgba(0,0,0,0.1); z-index:200; transform:translateX(100%); transition:0.3s ease; padding:2rem; overflow-y:auto; }
+        .slide-panel.open { transform:translateX(0); }
+        .close-slide { position:absolute; top:16px; right:16px; background:none; border:none; font-size:1.8rem; cursor:pointer; color: var(--muted); }
+        .form-row { display:flex; gap:0.5rem; margin:0.5rem 0; }
+        .form-row input { flex:1; background: var(--bg); border:1px solid var(--border); padding:10px; border-radius:6px; }
+        .btn-payment { background: var(--orange); border:none; color:#fff; padding:12px; width:100%; border-radius:8px; font-weight:600; cursor:pointer; margin-top:1rem; }
+        .payment-details { display:none; margin-top:1.5rem; }
+        .iban-box { background: #f9f9f9; padding:12px; border-radius:8px; font-family:monospace; word-break:break-all; border:1px solid var(--border); }
+    </style>
+</head>
+<body>
+    <nav class="navbar"><div class="logo">VaultX</div></nav>
+    <div id="storeView">
+        <div class="filters">
+            <input type="text" id="search" placeholder="Search..." style="padding:6px 12px; border:1px solid var(--border); border-radius:20px;">
+            <button class="filter-btn active" data-filter="all">All</button>
+            <button class="filter-btn" data-filter="ssn">SSN</button>
+            <button class="filter-btn" data-filter="itin">ITIN</button>
+            <button class="filter-btn" data-filter="bank">Bank Verified</button>
+            <button class="filter-btn" data-filter="premium">$12K+</button>
+        </div>
+        <div class="grid" id="productGrid"></div>
+    </div>
+    <div class="slide-panel" id="slidePanel"></div>
+    <script>
+        const products = [
+            { id:1, tier:'Starter', name:'Essential SSN', price:6000, category:'ssn', bank:'pending', ssnItin:'SSN 9-digit', funds:'Employment', tax:'W-2', bankVer:'Pending' },
+            { id:2, tier:'Starter', name:'ITIN Intro', price:6400, category:'itin', bank:'not-verified', ssnItin:'ITIN 9-digit', funds:'Self-employment', tax:'1099-MISC', bankVer:'Docs' },
+            { id:3, tier:'Silver', name:'Silver SSN', price:7100, category:'ssn', bank:'partial', ssnItin:'SSN + card', funds:'Investments', tax:'Schedule D', bankVer:'Partial' },
+            { id:4, tier:'Gold', name:'Gold Suite', price:7900, category:'ssn', bank:'verified', ssnItin:'SSN + card', funds:'Business', tax:'Schedule C', bankVer:'2 accounts', badge:'Popular' },
+            { id:5, tier:'Gold', name:'ITIN Pro', price:8600, category:'itin', bank:'verified', ssnItin:'ITIN + passport', funds:'Consulting', tax:'1099+FTC', bankVer:'Intl' },
+            { id:6, tier:'Platinum', name:'Platinum SSN', price:9400, category:'ssn', bank:'verified', ssnItin:'SSN Real ID', funds:'Real Estate', tax:'Schedule E', bankVer:'3 accounts' },
+            { id:7, tier:'Business', name:'Business Elite', price:10100, category:'ssn', bank:'verified', ssnItin:'SSN+EIN', funds:'Corporate', tax:'Form 1120', bankVer:'4 accounts' },
+            { id:8, tier:'Executive', name:'Executive', price:11400, category:'ssn', bank:'verified', ssnItin:'SSN + docs', funds:'Mixed', tax:'Multi', bankVer:'5 accounts' },
+            { id:9, tier:'Premium', name:'ITIN Global', price:12600, category:'itin', bank:'verified', ssnItin:'ITIN + intl', funds:'International', tax:'1040-NR', bankVer:'3 countries' },
+            { id:10, tier:'Enterprise', name:'Enterprise', price:13900, category:'ssn', bank:'verified', ssnItin:'SSN suite', funds:'Multiple', tax:'All', bankVer:'7 accounts', badge:'Enterprise' },
+            { id:11, tier:'Platinum', name:'Platinum Complete', price:15600, category:'ssn', bank:'verified', ssnItin:'SSN all', funds:'5 sources', tax:'Multi-year', bankVer:'8 accounts' },
+            { id:12, tier:'Diamond', name:'Diamond Ultimate', price:18100, category:'ssn', bank:'verified', ssnItin:'SSN complete', funds:'All types', tax:'Full', bankVer:'10+' }
+        ];
+        const WALLET = 'TX6U7VAvf9SzbemC6FhzNA2JGpezuWoWzd';
+        const EMAIL = 'Identityvirtualpackage@iname.com';
+        let activeFilter='all', searchQuery='';
+        const grid = document.getElementById('productGrid');
+        const panel = document.getElementById('slidePanel');
+
+        function render() {
+            let filtered = products;
+            if(activeFilter==='ssn') filtered = filtered.filter(p=>p.category==='ssn');
+            else if(activeFilter==='itin') filtered = filtered.filter(p=>p.category==='itin');
+            else if(activeFilter==='bank') filtered = filtered.filter(p=>p.bank==='verified');
+            else if(activeFilter==='premium') filtered = filtered.filter(p=>p.price>=12000);
+            if(searchQuery) filtered = filtered.filter(p=> p.name.toLowerCase().includes(searchQuery));
+            grid.innerHTML = filtered.map(p=>`
+                <div class="card ${p.badge?'featured':''}" onclick="openPanel(${p.id})">
+                    <div class="tier">${p.tier}</div>
+                    <div class="name">${p.name}</div>
+                    <div class="price">$${p.price.toLocaleString()}</div>
+                    <div style="font-size:0.85rem; color:var(--muted);">${p.ssnItin} · ${p.funds}</div>
+                </div>`).join('');
+        }
+        window.openPanel = function(id) {
+            const p = products.find(x=>x.id===id);
+            const isCustom = p.price > 7000;
+            panel.innerHTML = `
+                <button class="close-slide" onclick="closePanel()">✕</button>
+                <h2 style="color:var(--orange);">${p.name}</h2>
+                <span class="tier">${p.tier} Tier</span> · $${p.price.toLocaleString()}
+                <ul style="margin:1rem 0; list-style:none;">
+                    <li>SSN/ITIN: ${p.ssnItin}</li><li>Source: ${p.funds}</li><li>Tax: ${p.tax}</li><li>Bank: ${p.bankVer}</li>
+                </ul>
+                ${isCustom ? `
+                <div style="margin:1rem 0;"><h4>Customize</h4>
+                <div class="form-row"><input placeholder="First Name" id="fn"><input placeholder="Last Name" id="ln"></div>
+                <div class="form-row"><input placeholder="Address" id="ad"><input placeholder="Phone" id="ph"></div>
+                <div class="form-row"><input placeholder="Bank Holder" id="bh"><input placeholder="Bank Name" id="bn"></div>
+                <div class="form-row"><input placeholder="Account No" id="ac"><input placeholder="Routing" id="rt"></div></div>`:''}
+                <button class="btn-payment" id="payReveal">Proceed to Payment</button>
+                <div class="payment-details" id="paymentDetails">
+                    <p>Send <strong>$${p.price.toLocaleString()} USDT (TRC20)</strong></p>
+                    <div class="iban-box">${WALLET}</div>
+                    <button onclick="navigator.clipboard.writeText('${WALLET}')" style="margin:8px 0;">Copy</button>
+                    <p>Email transaction to <strong>${EMAIL}</strong></p>
+                </div>`;
+            panel.classList.add('open');
+            document.getElementById('payReveal').addEventListener('click', ()=>{
+                if(isCustom){
+                    const ids = ['fn','ln','ad','ph','bh','bn','ac','rt'];
+                    if(ids.some(id=>!document.getElementById(id).value.trim())) return alert('Fill all fields');
+                }
+                document.getElementById('paymentDetails').style.display='block';
+            });
+        };
+        window.closePanel = ()=> panel.classList.remove('open');
+        document.querySelectorAll('.filter-btn').forEach(b=>b.addEventListener('click', function(){
+            document.querySelectorAll('.filter-btn').forEach(x=>x.classList.remove('active'));
+            this.classList.add('active');
+            activeFilter = this.dataset.filter;
+            render();
+        }));
+        document.getElementById('search').addEventListener('input', e=>{ searchQuery=e.target.value.toLowerCase(); render(); });
+        render();
+    </script>
+</body>
+</html>
